@@ -46,15 +46,27 @@ const SignupPage: React.FC = () => {
         setIsLoading(true);
         setErrors({});
         try {
-            const response = await fetch('http://localhost:5000/api/auth/signup', {
+            const response = await fetch('http://localhost:8080/api/auth/signup', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(fields),
+                body: JSON.stringify({
+                    name: fields.full_name,
+                    age: fields.age,
+                    gender: fields.gender,
+                    qualification: fields.qualification,
+                    college: fields.college_name,
+                    place: fields.location.split(',')[0]?.trim() || fields.location,
+                    state: fields.location.split(',')[1]?.trim() || '',
+                    mobile: fields.mobile_number,
+                    email: fields.email
+                }),
             });
 
             const data = await response.json();
-            if (data.success) {
-                navigate('/verify-otp', { state: { userId: data.userId, type: 'signup' } });
+            if (data.message && data.message.includes('OTP sent')) {
+                // Store user data temporarily and proceed to OTP verification
+                localStorage.setItem('temp_user_data', JSON.stringify(fields));
+                navigate('/verify-otp', { state: { email: fields.email, type: 'signup' } });
             } else {
                 alert(data.message || 'Signup failed');
             }

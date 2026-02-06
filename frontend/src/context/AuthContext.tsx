@@ -1,9 +1,17 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 
 interface User {
-    id: number;
-    full_name: string;
+    userId: string;
+    full_name?: string;
+    name?: string;
     email: string;
+    age?: string;
+    gender?: string;
+    qualification?: string;
+    college?: string;
+    place?: string;
+    state?: string;
+    mobile?: string;
 }
 
 interface AuthContextType {
@@ -12,6 +20,7 @@ interface AuthContextType {
     login: (token: string, user: User) => void;
     logout: () => void;
     isLoading: boolean;
+    updateUser: (user: User) => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -45,8 +54,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         localStorage.removeItem('user');
     };
 
+    const updateUser = (updatedUser: User) => {
+        setUser(updatedUser);
+        localStorage.setItem('user', JSON.stringify(updatedUser));
+    };
+
     return (
-        <AuthContext.Provider value={{ user, token, login, logout, isLoading }}>
+        <AuthContext.Provider value={{ user, token, login, logout, isLoading, updateUser }}>
             {children}
         </AuthContext.Provider>
     );

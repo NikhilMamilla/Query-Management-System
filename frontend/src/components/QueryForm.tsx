@@ -19,7 +19,7 @@ interface Errors {
 }
 
 interface QueryFormProps {
-    onSubmitSuccess: (userId: number) => void;
+    onSubmitSuccess: (userId: string) => void;
 }
 
 const QueryForm: React.FC<QueryFormProps> = ({ onSubmitSuccess }) => {
@@ -90,17 +90,30 @@ const QueryForm: React.FC<QueryFormProps> = ({ onSubmitSuccess }) => {
 
         setIsSubmitting(true);
         try {
-            const response = await fetch('http://localhost:5000/api/submit-query', {
+            // First signup the user
+            const signupResponse = await fetch('http://localhost:8080/api/auth/signup', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(fields),
+                body: JSON.stringify({
+                    name: fields.full_name,
+                    age: fields.age,
+                    gender: fields.gender,
+                    qualification: fields.qualification,
+                    college: fields.college_name,
+                    place: fields.location.split(',')[0]?.trim() || fields.location,
+                    state: fields.location.split(',')[1]?.trim() || '',
+                    mobile: fields.mobile_number,
+                    email: fields.email
+                }),
             });
 
-            const data = await response.json();
-            if (data.success) {
-                onSubmitSuccess(data.userId);
+            const signupData = await signupResponse.json();
+            if (signupData.message && signupData.message.includes('OTP sent')) {
+                // Store user data temporarily and proceed to OTP verification
+                localStorage.setItem('temp_user_data', JSON.stringify(fields));
+                onSubmitSuccess(fields.email); // Pass email for OTP verification
             } else {
-                alert(data.message || 'Submission failed');
+                alert(signupData.message || 'Signup failed');
             }
         } catch (err) {
             console.error(err);

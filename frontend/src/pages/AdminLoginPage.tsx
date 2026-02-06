@@ -3,29 +3,29 @@ import { useNavigate } from 'react-router-dom';
 
 
 const AdminLoginPage: React.FC = () => {
-    const [loginData, setLoginData] = useState({ email: '', password: '' });
+    const [email, setEmail] = useState('');
     const [error, setError] = useState('');
     const navigate = useNavigate();
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        setLoginData({ ...loginData, [e.target.name]: e.target.value });
+        setEmail(e.target.value);
     };
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         try {
-            const response = await fetch('http://localhost:5000/api/admin/login', {
+            // Java backend expects email only for admin login
+            const response = await fetch('http://localhost:8080/api/admin/auth/login', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(loginData),
+                body: JSON.stringify({ email: email }),
             });
 
             const data = await response.json();
-            if (data.success) {
-                // Store admin token separately or reuse mechanics (keeping simple for now)
-                localStorage.setItem('admin_token', data.token);
-                localStorage.setItem('admin_user', JSON.stringify(data.admin));
-                navigate('/admin/dashboard');
+            if (data.message && data.message.includes('OTP sent')) {
+                // Store email and navigate to OTP verification
+                localStorage.setItem('admin_email', email);
+                navigate('/admin/verify-otp');
             } else {
                 setError(data.message || 'Login failed');
             }
@@ -50,25 +50,14 @@ const AdminLoginPage: React.FC = () => {
 
                 <form onSubmit={handleSubmit} className="space-y-5">
                     <div>
-                        <label className="block text-sm font-bold text-text-main mb-2 ml-1 opacity-90">Email Address</label>
+                        <label className="block text-sm font-bold text-text-main mb-2 ml-1 opacity-90">Admin Email Address</label>
                         <input
                             type="email"
-                            name="email"
+                            value={email}
                             required
                             onChange={handleChange}
                             className="w-full px-5 py-4 bg-white border-2 border-gray-200 rounded-2xl text-text-main placeholder-text-muted/50 font-medium transition-all shadow-sm focus:border-primary focus:ring-4 focus:ring-primary/10 focus:outline-none focus:shadow-md"
-                            placeholder="Enter Email"
-                        />
-                    </div>
-                    <div>
-                        <label className="block text-sm border-gray-200 font-bold text-text-main mb-2 ml-1 opacity-90">Password</label>
-                        <input
-                            type="password"
-                            name="password"
-                            required
-                            onChange={handleChange}
-                            className="w-full px-5 py-4 bg-white border-2 border-gray-200 rounded-2xl text-text-main placeholder-text-muted/50 font-medium transition-all shadow-sm focus:border-primary focus:ring-4 focus:ring-primary/10 focus:outline-none focus:shadow-md"
-                            placeholder="••••••••"
+                            placeholder="Enter Admin Email"
                         />
                     </div>
 
@@ -88,7 +77,7 @@ const AdminLoginPage: React.FC = () => {
 
                     <div className="mt-8 text-center space-y-3">
                         <div className="text-sm font-medium text-text-muted">
-                            Need an account? <span className="text-primary font-bold hover:text-primary-dark hover:underline cursor-pointer transition-colors" onClick={() => navigate('/admin/signup')}>Register</span>
+                            Only authorized administrators can access this portal
                         </div>
                         <div
                             className="text-xs font-bold text-slate-400 hover:text-primary cursor-pointer transition-colors inline-block pt-2 border-t border-slate-100 px-4"

@@ -1,6 +1,6 @@
 # Kiddoo - Query Management System
 
-A full-stack web application for managing user queries with admin oversight. Built with React, Node.js, Express, and MySQL.
+A full-stack web application for managing user queries with admin oversight. Built with React, TypeScript, Java Spring Boot, and MySQL.
 
 ---
 
@@ -9,8 +9,8 @@ A full-stack web application for managing user queries with admin oversight. Bui
 ```
 Kiddoo/
 ├── frontend/          # React + TypeScript + TailwindCSS
-├── backend/           # Node.js + Express API
-├── database/          # MySQL schema and setup
+├── query-system/      # Java Spring Boot API
+├── start.bat          # Startup script
 ├── .gitignore
 └── README.md
 ```
@@ -44,50 +44,51 @@ Kiddoo/
 ## 🚀 Getting Started
 
 ### **Prerequisites**
-- Node.js (v14+)
-- MySQL (v5.7+)
+- Node.js (v18+)
+- Java (v25+)
+- MySQL (v8.0+)
 - npm or yarn
+- Maven
 
 ### **1. Database Setup**
 
 1. Open MySQL Workbench or command line
-2. Run the SQL script:
-   ```bash
-   mysql -u root -p < database/database.sql
+2. Create a database named `querysystem`:
+   ```sql
+   CREATE DATABASE querysystem;
    ```
-   Or manually execute `database/database.sql` in MySQL Workbench.
+3. The Java backend will automatically create tables using JPA/Hibernate
 
-3. Verify the following tables are created:
-   - `users`
-   - `queries`
-   - `otp`
-   - `admins`
-
-### **2. Backend Setup**
+### **2. Backend Setup (Java Spring Boot)**
 
 ```bash
-cd backend
-npm install
+cd query-system\QuerySystem
 ```
 
-Create a `.env` file in the `backend/` directory:
-```env
-PORT=5000
-DB_HOST=localhost
-DB_USER=root
-DB_PASS=your_mysql_password
-DB_NAME=query_management
-JWT_SECRET=your_super_secret_jwt_key_here
-OTP_EXPIRY=60
-MAX_OTP_ATTEMPTS=5
+Create environment variables for database and email configuration:
+
+Windows (Command Prompt):
+```cmd
+set DB_USERNAME=your_mysql_username
+set DB_PASSWORD=your_mysql_password
+set MAIL_USERNAME=your_gmail_address
+set MAIL_PASSWORD=your_app_password
+```
+
+Windows (PowerShell):
+```powershell
+$env:DB_USERNAME="your_mysql_username"
+$env:DB_PASSWORD="your_mysql_password"
+$env:MAIL_USERNAME="your_gmail_address"
+$env:MAIL_PASSWORD="your_app_password"
 ```
 
 Start the server:
 ```bash
-npm start
+mvnw spring-boot:run
 ```
 
-The API will run on **http://localhost:5000**
+The API will run on **http://localhost:8080**
 
 ### **3. Frontend Setup**
 
@@ -98,6 +99,14 @@ npm run dev
 ```
 
 The app will run on **http://localhost:5173**
+
+### **Quick Start**
+
+Simply run the startup script:
+```bash
+start.bat
+```
+This will automatically start both the Java backend and React frontend.
 
 ---
 
@@ -141,13 +150,13 @@ The app will run on **http://localhost:5173**
 - Vite
 
 ### **Backend**
-- Node.js
-- Express.js
-- MySQL2
-- JWT (jsonwebtoken)
-- bcrypt
-- dotenv
-- cors
+- Java 25
+- Spring Boot 4.0.2
+- Spring Data JPA
+- MySQL
+- JavaMailSender
+- Lombok
+- Apache POI (Excel export)
 
 ### **Database**
 - MySQL
@@ -156,26 +165,29 @@ The app will run on **http://localhost:5173**
 
 ## 📝 Environment Variables
 
-### Backend (`.env`)
-```env
-PORT=5000
-DB_HOST=localhost
-DB_USER=root
-DB_PASS=
-DB_NAME=query_management
-JWT_SECRET=your_super_secret_jwt_key_here
-OTP_EXPIRY=60
-MAX_OTP_ATTEMPTS=5
+### Backend Environment Variables
+
+Set these environment variables before starting the Java backend:
+
+```bash
+DB_USERNAME=your_mysql_username
+DB_PASSWORD=your_mysql_password
+MAIL_USERNAME=your_gmail_address
+MAIL_PASSWORD=your_app_password
 ```
+
+Note: For Gmail, use App Passwords instead of your regular password.
 
 ---
 
 ## 🎯 Usage Flow
 
-1. **User Signup**: Enter details → Receive dual OTP (email + mobile) → Verify → Login
+1. **User Signup**: Enter details → Receive OTP via email → Verify → Login
 2. **Submit Query**: Authenticated users can submit queries from the dashboard
-3. **Admin Review**: Admin logs in → Views all queries → Updates query status
+3. **Admin Review**: Admin logs in → Views all queries → Replies to queries
 4. **User Tracking**: Users see updated status in their dashboard
+
+Note: The system now uses single OTP verification (email-based) instead of dual OTP.
 
 ---
 
@@ -197,8 +209,7 @@ MAX_OTP_ATTEMPTS=5
 ### **queries**
 - `id`, `user_id`, `query_text`, `query_id`, `status`, `created_at`
 
-### **otp**
-- `id`, `user_id`, `email_otp`, `mobile_otp`, `expires_at`, `attempt_count`, `created_at`
+
 
 ### **admins**
 - `id`, `full_name`, `email`, `password`, `created_at`
@@ -207,11 +218,12 @@ MAX_OTP_ATTEMPTS=5
 
 ## 📸 Screenshots
 
-### User Login
-- Dual OTP verification interface with animated background
+### User Authentication
+- Single OTP verification via email
 
 ### Admin Dashboard
-- Paginated query table with status management
+- Query management with reply functionality
+- Excel export capability
 
 ---
 
@@ -219,8 +231,17 @@ MAX_OTP_ATTEMPTS=5
 
 ### Run Backend in Dev Mode
 ```bash
-cd backend
-npm run dev
+cd query-system\QuerySystem
+mvnw spring-boot:run
+```
+
+### Run with Environment Variables
+```bash
+# Windows CMD
+set DB_USERNAME=root && set DB_PASSWORD=yourpass && mvnw spring-boot:run
+
+# Windows PowerShell
+$env:DB_USERNAME="root"; $env:DB_PASSWORD="yourpass"; mvnw spring-boot:run
 ```
 
 ### Build Frontend for Production

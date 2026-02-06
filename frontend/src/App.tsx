@@ -6,8 +6,8 @@ import LoginPage from './pages/LoginPage';
 import SignupPage from './pages/SignupPage';
 import OTPPage from './pages/OTPPage';
 import DashboardPage from './pages/DashboardPage';
-import AdminSignupPage from './pages/AdminSignupPage';
 import AdminLoginPage from './pages/AdminLoginPage';
+import AdminOTPPage from './pages/AdminOTPPage';
 import AdminDashboardPage from './pages/AdminDashboardPage';
 
 
@@ -22,8 +22,8 @@ const App: React.FC = () => {
           <Route path="/verify-otp" element={<OTPPage />} />
 
           {/* Admin Routes */}
-          <Route path="/admin/signup" element={<AdminSignupPage />} />
           <Route path="/admin/login" element={<AdminLoginPage />} />
+          <Route path="/admin/verify-otp" element={<AdminOTPPage />} />
           <Route path="/admin/dashboard" element={<AdminDashboardPage />} />
 
           {/* Protected Routes */}

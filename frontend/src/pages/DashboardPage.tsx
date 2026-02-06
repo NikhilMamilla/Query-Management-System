@@ -8,7 +8,7 @@ import {
     Send,
     Clock,
     CheckCircle,
-    PlusCircle,
+// PlusCircle,
     HelpCircle,
     ListTodo
 } from 'lucide-react';
@@ -35,7 +35,26 @@ const DashboardPage: React.FC = () => {
 
     const fetchDashboardData = async () => {
         try {
-            const qRes = await fetch(`http://localhost:5000/api/query/my-queries?t=${Date.now()}`, {
+            // Get user ID from token (assuming token contains userId)
+            const userId = token; // Java backend uses userId as token
+            
+            // Fetch user profile data
+            const userRes = await fetch(`http://localhost:8080/api/auth/user/${userId}`);
+            if (userRes.ok) {
+                const userData = await userRes.json();
+                setProfile({
+                    full_name: userData.name,
+                    email: userData.email,
+                    mobile_number: userData.mobile,
+                    age: userData.age,
+                    gender: userData.gender,
+                    qualification: userData.qualification,
+                    college_name: userData.college,
+                    location: userData.place && userData.state ? `${userData.place}, ${userData.state}` : userData.place
+                });
+            }
+            
+            const qRes = await fetch(`http://localhost:8080/api/queries/user/${userId}`, {
                 headers: { 'Authorization': `Bearer ${token}` }
             });
 
@@ -48,19 +67,14 @@ const DashboardPage: React.FC = () => {
                 return;
             }
 
-            const qData = await qRes.json();
-            if (qData.success) {
-                setQueries(qData.queries);
-                setStats(qData.stats);
-            }
-
-            const pRes = await fetch(`http://localhost:5000/api/user/profile?t=${Date.now()}`, {
-                headers: { 'Authorization': `Bearer ${token}` }
-            });
-            const pData = await pRes.json();
-            if (pData.success) {
-                setProfile(pData.user);
-            }
+            const queriesData = await qRes.json();
+            setQueries(queriesData);
+            
+            // Calculate stats from queries
+            const total = queriesData.length;
+            const pending = queriesData.filter((q: any) => q.status !== 'RESOLVED').length;
+            const resolved = queriesData.filter((q: any) => q.status === 'RESOLVED').length;
+            setStats({ total, pending, resolved });
         } catch (err) {
             console.error('Fetch error:', err);
         }
@@ -73,17 +87,22 @@ const DashboardPage: React.FC = () => {
         setIsSubmitting(true);
         setMessage('');
         try {
-            const response = await fetch('http://localhost:5000/api/query/submit', {
+            const response = await fetch('http://localhost:8080/api/queries/submit', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
                     'Authorization': `Bearer ${token}`
                 },
-                body: JSON.stringify({ query_text: queryText }),
+                body: JSON.stringify({ 
+                    userId: token, // Java backend expects userId
+                    queryText: queryText,
+                    category: 'General',
+                    priority: 'Medium'
+                }),
             });
 
             const data = await response.json();
-            if (data.success) {
+            if (data.message) {
                 setMessage('Success! Query submitted with ID: ' + data.queryId);
                 setQueryText('');
                 fetchDashboardData();
@@ -195,15 +214,15 @@ const DashboardPage: React.FC = () => {
                                     </thead>
                                     <tbody>
                                         {queries.length > 0 ? queries.map((q) => (
-                                            <tr key={q.id} className="hover:bg-white/60 transition-colors border-b border-slate-100 last:border-0">
-                                                <td className="p-5 font-extrabold text-primary">{q.query_id}</td>
-                                                <td className="p-5 font-medium text-text-main max-w-[300px] truncate">{q.query_text}</td>
+                                            <tr key={q.queryId} className="hover:bg-white/60 transition-colors border-b border-slate-100 last:border-0">
+                                                <td className="p-5 font-extrabold text-primary">{q.queryId}</td>
+                                                <td className="p-5 font-medium text-text-main max-w-[300px] truncate">{q.originalQuery}</td>
                                                 <td className="p-5">
-                                                    <span className={`px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wide shadow-sm border ${q.status === 'Resolved' ? 'bg-green-50 text-green-700 border-green-200' : 'bg-orange-50 text-orange-700 border-orange-200'}`}>
+                                                    <span className={`px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wide shadow-sm border ${q.status === 'RESOLVED' ? 'bg-green-50 text-green-700 border-green-200' : 'bg-orange-50 text-orange-700 border-orange-200'}`}>
                                                         {q.status}
                                                     </span>
                                                 </td>
-                                                <td className="p-5 text-text-muted font-medium">{new Date(q.created_at).toLocaleDateString()}</td>
+                                                <td className="p-5 text-text-muted font-medium">{new Date(q.createdAt).toLocaleDateString()}</td>
                                             </tr>
                                         )) : (
                                             <tr>

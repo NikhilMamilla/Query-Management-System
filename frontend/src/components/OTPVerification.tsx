@@ -47,7 +47,7 @@ const OTPVerification: React.FC<OTPVerificationProps> = ({ userId, onVerifySucce
         setIsSubmitting(true);
         setError('');
         try {
-            const response = await fetch('http://localhost:5000/api/verify-otp', {
+            const response = await fetch('http://localhost:8080/api/auth/verify-otp', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ userId, otpCode }),

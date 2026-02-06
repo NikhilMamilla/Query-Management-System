@@ -9,10 +9,9 @@ const LoginPage: React.FC = () => {
     const navigate = useNavigate();
 
     const validate = () => {
-        if (!contact) return "Email or Mobile is required";
+        if (!contact) return "Email is required";
         const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact);
-        const isMobile = /^\d{10}$/.test(contact);
-        if (!isEmail && !isMobile) return "Invalid format (Email or 10-digit mobile)";
+        if (!isEmail) return "Invalid email format";
         return "";
     };
 
@@ -32,20 +31,35 @@ const LoginPage: React.FC = () => {
         setIsLoading(true);
         setError('');
         try {
-            const response = await fetch('http://localhost:5000/api/auth/login', {
+            // Java backend expects email for login
+            const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact);
+            if (!isEmail) {
+                setError('Invalid email format. Please enter a valid email address');
+                setIsLoading(false);
+                return;
+            }
+            
+            const response = await fetch('http://localhost:8080/api/auth/login', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ contact }),
+                body: JSON.stringify({ email: contact }),
             });
 
             const data = await response.json();
-            if (data.success) {
-                navigate('/verify-otp', { state: { userId: data.userId, type: 'login' } });
+            if (response.ok && data.message && data.message.includes('OTP sent')) {
+                navigate('/verify-otp', { state: { email: contact, type: 'login' } });
+            } else if (!response.ok) {
+                // Check for user not found or account not activated messages
+                if (data.message && (data.message.includes('not found') || data.message.includes('not activated'))) {
+                    setError('User not found. Please sign up first');
+                } else {
+                    setError(data.message || 'Login failed. Please try again');
+                }
             } else {
-                setError(data.message || 'Login failed');
+                setError('Login failed. Please try again');
             }
         } catch (err) {
-            setError('Connection error');
+            setError('Connection error. Please check your internet and try again');
         } finally {
             setIsLoading(false);
         }
@@ -58,19 +72,20 @@ const LoginPage: React.FC = () => {
                     Login to Your Account
                 </h2>
                 <p className="text-base text-text-muted mb-10 text-center font-medium leading-relaxed">
-                    Enter your email or mobile to get an OTP
+                    Enter your email to get an OTP
                 </p>
                 <form onSubmit={handleSubmit}>
                     <div className="mb-6">
                         <label className="block text-sm font-semibold text-text-main mb-2 ml-1">
-                            Email ID or Mobile Number
+                            Email Address
                         </label>
                         <input
-                            type="text"
+                            type="email"
                             value={contact}
                             onChange={(e) => setContact(e.target.value)}
-                            placeholder="example@mail.com / 9876543210"
+                            placeholder="example@mail.com"
                             className="w-full p-4 border-2 border-gray-200 bg-white rounded-xl text-base text-text-main font-body transition-all shadow-[0_4px_10px_rgba(0,0,0,0.03)] focus:outline-none focus:border-primary-light focus:ring-4 focus:ring-primary/10"
+                            aria-label="Email address"
                         />
                         {error && (
                             <p className="text-danger text-sm mt-2 flex items-center gap-1.5 font-medium">

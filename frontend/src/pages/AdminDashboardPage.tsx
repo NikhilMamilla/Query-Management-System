@@ -11,7 +11,8 @@ const AdminDashboardPage: React.FC = () => {
 
     const navigate = useNavigate();
     const token = localStorage.getItem('admin_token');
-    const admin = JSON.parse(localStorage.getItem('admin_user') || '{}');
+    const adminEmail = localStorage.getItem('admin_email') || 'admin@example.com';
+    const adminDisplayName = 'Admin';
 
     useEffect(() => {
         if (!token) navigate('/admin/login');
@@ -19,31 +20,36 @@ const AdminDashboardPage: React.FC = () => {
     }, [token, navigate]);
 
     const fetchQueries = async () => {
+        if (!token) return;
         try {
-            const response = await fetch('http://localhost:5000/api/admin/queries', {
-                headers: { 'Authorization': `Bearer ${token}` }
+            const response = await fetch('http://localhost:8080/api/admin/queries', {
+                headers: { 'X-ADMIN-ID': token }
             });
             const data = await response.json();
-            if (data.success) {
-                setQueries(data.queries);
-            }
+            setQueries(data);
         } catch (err) {
             console.error('Fetch error:', err);
         }
     };
 
-    const updateStatus = async (id: number, newStatus: string) => {
+    const updateStatus = async (queryId: string, newStatus: string) => {
+        if (!token) return;
         try {
-            const response = await fetch(`http://localhost:5000/api/admin/query/${id}/status`, {
-                method: 'PUT',
+            // Java backend uses reply endpoint instead of status update
+            // For now, we'll implement a simple reply
+            const response = await fetch('http://localhost:8080/api/admin/reply', {
+                method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${token}`
+                    'X-ADMIN-ID': token
                 },
-                body: JSON.stringify({ status: newStatus })
+                body: JSON.stringify({ 
+                    queryId: queryId,
+                    reply: `Status updated to: ${newStatus}`
+                })
             });
-            const data = await response.json();
-            if (data.success) {
+            const data = await response.text();
+            if (data.includes('successfully')) {
                 fetchQueries();
             }
         } catch (err) {
@@ -65,7 +71,7 @@ const AdminDashboardPage: React.FC = () => {
     const currentQueries = queries.slice(indexOfFirstQuery, indexOfLastQuery);
     const totalPages = Math.ceil(queries.length / itemsPerPage);
 
-    const paginate = (pageNumber: number) => setCurrentPage(pageNumber);
+// const paginate = (pageNumber: number) => setCurrentPage(pageNumber);
     const nextPage = () => setCurrentPage(prev => Math.min(prev + 1, totalPages));
     const prevPage = () => setCurrentPage(prev => Math.max(prev - 1, 1));
 
@@ -116,10 +122,10 @@ const AdminDashboardPage: React.FC = () => {
                 <div className="mt-auto bg-white/60 rounded-[20px] p-4 border border-white/60 shadow-sm">
                     <div className="flex items-center gap-3 mb-4 pb-4 border-b border-slate-100">
                         <div className="w-9 h-9 rounded-full bg-gradient-to-br from-primary to-primary-dark text-white flex items-center justify-center font-bold shadow-md">
-                            {admin.name?.charAt(0) || 'A'}
-                        </div>
-                        <div className="flex flex-col overflow-hidden">
-                            <span className="font-bold text-sm text-text-main truncate max-w-[130px]">{admin.name || 'Administrator'}</span>
+                                {adminDisplayName.charAt(0) || 'A'}
+                            </div>
+                            <div className="flex flex-col overflow-hidden">
+                                <span className="font-bold text-sm text-text-main truncate max-w-[130px]">{adminDisplayName}</span>
                             <span className="text-xs text-text-muted">Admin Access</span>
                         </div>
                     </div>
@@ -137,7 +143,7 @@ const AdminDashboardPage: React.FC = () => {
                 <div className="animate-fade-in h-[97%] flex flex-col max-w-7xl mx-auto w-full">
                     <div className="flex flex-col md:flex-row md:justify-between md:items-center mb-6 mt-2 gap-4">
                         <h2 className="font-heading text-2xl md:text-[2.2rem] font-extrabold text-text-main tracking-tight">
-                            Hello, {admin.name || 'Admin'} 🛡️
+                            Hello, Admin 🛡️
                         </h2>
                         <span className="bg-white/80 backdrop-blur-md px-5 py-2 rounded-full text-sm font-bold text-text-main shadow-sm border border-white/60 self-start md:self-auto">
                             {queries.length} Total Queries
@@ -159,29 +165,27 @@ const AdminDashboardPage: React.FC = () => {
                                 <tbody>
                                     {currentQueries.length > 0 ? (
                                         currentQueries.map((q) => (
-                                            <tr key={q.id} className="hover:bg-white/60 transition-colors border-b border-slate-100 last:border-0 group">
-                                                <td className="py-3 px-5 font-extrabold text-primary text-sm">{q.query_id}</td>
+                                            <tr key={q.queryId} className="hover:bg-white/60 transition-colors border-b border-slate-100 last:border-0 group">
+                                                <td className="py-3 px-5 font-extrabold text-primary text-sm">{q.queryId}</td>
                                                 <td className="py-3 px-5">
-                                                    <div className="font-bold text-text-main text-[0.95rem]">{q.full_name}</div>
-                                                    <div className="text-xs text-text-muted mt-0.5">{q.email}</div>
-                                                    <div className="text-xs text-text-muted">{q.mobile_number}</div>
+                                                    <div className="font-bold text-text-main text-[0.95rem]">{q.name || q.fullName || q.userName || q.user_full_name || q.userId}</div>
                                                 </td>
-                                                <td className="py-3 px-5 font-medium text-text-main leading-relaxed max-w-[350px] text-sm">{q.query_text}</td>
+                                                <td className="py-3 px-5 font-medium text-text-main leading-relaxed max-w-[350px] text-sm">{q.originalQuery}</td>
                                                 <td className="py-3 px-5">
-                                                    <span className={`px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wide shadow-sm border ${q.status === 'Resolved' ? 'bg-green-50 text-green-700 border-green-200' : 'bg-orange-50 text-orange-700 border-orange-200'}`}>
+                                                    <span className={`px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wide shadow-sm border ${q.status === 'RESOLVED' ? 'bg-green-50 text-green-700 border-green-200' : 'bg-orange-50 text-orange-700 border-orange-200'}`}>
                                                         {q.status}
                                                     </span>
                                                 </td>
                                                 <td className="py-3 px-5">
-                                                    {q.status !== 'Resolved' && (
+                                                    {q.status !== 'RESOLVED' && (
                                                         <button
                                                             className="flex items-center gap-1.5 bg-emerald-100 text-emerald-700 hover:bg-emerald-200 px-3 py-1.5 rounded-lg text-[11px] font-bold transition-all shadow-sm hover:-translate-y-0.5"
-                                                            onClick={() => updateStatus(q.id, 'Resolved')}
+                                                            onClick={() => updateStatus(q.queryId, 'RESOLVED')}
                                                         >
                                                             <CheckCircle size={13} /> Resolve
                                                         </button>
                                                     )}
-                                                    {q.status === 'Resolved' && (
+                                                    {q.status === 'RESOLVED' && (
                                                         <span className="text-emerald-600 text-xs font-bold flex items-center gap-1 opacity-80">
                                                             <CheckCircle size={13} /> Completed
                                                         </span>
@@ -228,3 +232,4 @@ const AdminDashboardPage: React.FC = () => {
 };
 
 export default AdminDashboardPage;
+
